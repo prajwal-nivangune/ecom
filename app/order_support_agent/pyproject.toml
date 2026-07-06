@@ -12,9 +12,13 @@ dependencies = [
     "aws-opentelemetry-distro",
     "bedrock-agentcore >= 1.9.1",
     "botocore[crt] >= 1.35.0",
+    "langchain-core>=1.4.8",
+    "langgraph>=1.2.7",
     "mcp >= 1.19.0",
+    "nest-asyncio",
+    "playwright",
     "strands-agents >= 1.15.0",
-    
+    "strands-agents-tools",
 ]
 
 [tool.hatch.build.targets.wheel]
