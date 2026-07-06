@@ -5,7 +5,7 @@ from typing import Optional
 from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemoryConfig, RetrievalConfig
 from bedrock_agentcore.memory.integrations.strands.session_manager import AgentCoreMemorySessionManager
 
-MEMORY_ID = os.getenv("MEMORY_ORDER_SUPPORT_AGENTMEMORY_ID")
+MEMORY_ID = os.getenv("MEMORY_DEVELOPER_MEMORY_ID")
 REGION = os.getenv("AWS_REGION")
 
 def get_memory_session_manager(session_id: Optional[str], actor_id: str) -> Optional[AgentCoreMemorySessionManager]:
