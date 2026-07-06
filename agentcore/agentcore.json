@@ -15,44 +15,58 @@
       "codeLocation": "app/order_support_agent/",
       "runtimeVersion": "PYTHON_3_14",
       "networkMode": "PUBLIC",
-      "protocol": "HTTP"
-    }
-  ],
-  "memories": [
-    {
-      "name": "order_support_agentMemory",
-      "eventExpiryDuration": 30,
-      "strategies": [
+      "protocol": "HTTP",
+      "envVars": [
         {
-          "type": "SEMANTIC",
-          "namespaceTemplates": [
-            "/users/{actorId}/facts"
-          ]
+          "name": "GUARDRAIL_ID",
+          "value": "hul77e6u9yi7"
         },
         {
-          "type": "USER_PREFERENCE",
-          "namespaceTemplates": [
-            "/users/{actorId}/preferences"
-          ]
+          "name": "GUARDRAIL_VERSION",
+          "value": "2"
         },
         {
-          "type": "SUMMARIZATION",
-          "namespaceTemplates": [
-            "/summaries/{actorId}/{sessionId}"
-          ]
+          "name": "POLICY_PAGE_URL",
+          "value": "https://transactionally-intersticed-tennie.ngrok-free.dev/return-policy.html"
+        }
+      ],
+      "connections": [
+        {
+          "id": "developer_memory",
+          "to": {
+            "type": "memory",
+            "arn": "arn:aws:bedrock-agentcore:us-west-2:003417131700:memory/developer_memory-2LngO89aAh",
+            "namespaces": [
+              "/users/{actorId}/facts",
+              "/users/{actorId}/preferences",
+              "/summaries/{actorId}/{sessionId}",
+              "/episodes/{actorId}/{sessionId}",
+              "/episodes/{actorId}"
+            ]
+          },
+          "access": "readwrite",
+          "description": "Shared developer memory for order support context"
         },
         {
-          "type": "EPISODIC",
-          "namespaceTemplates": [
-            "/episodes/{actorId}/{sessionId}"
-          ],
-          "reflectionNamespaceTemplates": [
-            "/episodes/{actorId}"
-          ]
+          "id": "managed-browser",
+          "to": {
+            "type": "browser",
+            "arn": "arn:aws:bedrock-agentcore:us-west-2:aws:browser/aws.browser.v1"
+          },
+          "description": "AWS-managed AgentCore Browser for return policy page inspection"
+        },
+        {
+          "id": "managed-code-interpreter",
+          "to": {
+            "type": "codeInterpreter",
+            "arn": "arn:aws:bedrock-agentcore:us-west-2:aws:code-interpreter/aws.codeinterpreter.v1"
+          },
+          "description": "AWS-managed AgentCore Code Interpreter for delivery, refund, and compensation calculations"
         }
       ]
     }
   ],
+  "memories": [],
   "knowledgeBases": [],
   "credentials": [],
   "evaluators": [],
