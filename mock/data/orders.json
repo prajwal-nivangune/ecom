@@ -1,0 +1,63 @@
+{
+  "ORD-5501": {
+    "order_id": "ORD-5501",
+    "customer_id": "CUST-1001",
+    "status": "delivered",
+    "order_value": 240.0,
+    "currency": "USD",
+    "placed_at": "2026-06-20",
+    "shipped_at": "2026-06-22",
+    "line_items": [
+      {"sku": "SKU-HEAD-01", "name": "Wireless Headphones", "quantity": 1, "unit_price": 180.0},
+      {"sku": "SKU-CASE-09", "name": "Carrying Case", "quantity": 1, "unit_price": 60.0}
+    ]
+  },
+  "ORD-5502": {
+    "order_id": "ORD-5502",
+    "customer_id": "CUST-1001",
+    "status": "processing",
+    "order_value": 95.0,
+    "currency": "USD",
+    "placed_at": "2026-07-01",
+    "shipped_at": null,
+    "line_items": [
+      {"sku": "SKU-CABLE-03", "name": "USB-C Cable 2m", "quantity": 2, "unit_price": 47.5}
+    ]
+  },
+  "ORD-5601": {
+    "order_id": "ORD-5601",
+    "customer_id": "CUST-1002",
+    "status": "shipped",
+    "order_value": 180.0,
+    "currency": "USD",
+    "placed_at": "2026-06-25",
+    "shipped_at": "2026-06-26",
+    "line_items": [
+      {"sku": "SKU-KB-12", "name": "Mechanical Keyboard", "quantity": 1, "unit_price": 180.0}
+    ]
+  },
+  "ORD-5701": {
+    "order_id": "ORD-5701",
+    "customer_id": "CUST-1003",
+    "status": "delivered",
+    "order_value": 320.0,
+    "currency": "USD",
+    "placed_at": "2026-05-10",
+    "shipped_at": "2026-05-12",
+    "line_items": [
+      {"sku": "SKU-MON-07", "name": "27in Monitor", "quantity": 1, "unit_price": 320.0}
+    ]
+  },
+  "ORD-5702": {
+    "order_id": "ORD-5702",
+    "customer_id": "CUST-1003",
+    "status": "delivered",
+    "order_value": 150.0,
+    "currency": "USD",
+    "placed_at": "2026-06-18",
+    "shipped_at": "2026-06-19",
+    "line_items": [
+      {"sku": "SKU-MOUSE-04", "name": "Ergonomic Mouse", "quantity": 1, "unit_price": 150.0}
+    ]
+  }
+}

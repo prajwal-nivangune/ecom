@@ -1,0 +1,26 @@
+{
+  "CUST-1001": {
+    "customer_id": "CUST-1001",
+    "name": "Priya Sharma",
+    "email": "priya.sharma@example.com",
+    "mobile_number": "+919876543210",
+    "loyalty_tier": "Gold",
+    "order_ids": ["ORD-5501", "ORD-5502"]
+  },
+  "CUST-1002": {
+    "customer_id": "CUST-1002",
+    "name": "Marcus Lee",
+    "email": "marcus.lee@example.com",
+    "mobile_number": "+14155550123",
+    "loyalty_tier": "Standard",
+    "order_ids": ["ORD-5601"]
+  },
+  "CUST-1003": {
+    "customer_id": "CUST-1003",
+    "name": "Elena Rodriguez",
+    "email": "elena.rodriguez@example.com",
+    "mobile_number": "+13055550187",
+    "loyalty_tier": "Silver",
+    "order_ids": ["ORD-5701", "ORD-5702"]
+  }
+}
