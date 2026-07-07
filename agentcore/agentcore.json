@@ -28,6 +28,10 @@
         {
           "name": "POLICY_PAGE_URL",
           "value": "https://transactionally-intersticed-tennie.ngrok-free.dev/return-policy.html"
+        },
+        {
+          "name": "GATEWAY_BOOTCAMP_GATEWAY_URL",
+          "value": "https://bootcamp-gateway-jwodqi3x4j.gateway.bedrock-agentcore.us-west-2.amazonaws.com/mcp"
         }
       ],
       "connections": [
@@ -62,6 +66,17 @@
             "arn": "arn:aws:bedrock-agentcore:us-west-2:aws:code-interpreter/aws.codeinterpreter.v1"
           },
           "description": "AWS-managed AgentCore Code Interpreter for delivery, refund, and compensation calculations"
+        },
+        {
+          "id": "bootcamp-gateway",
+          "to": {
+            "type": "gateway",
+            "arn": "arn:aws:bedrock-agentcore:us-west-2:003417131700:gateway/bootcamp-gateway-jwodqi3x4j",
+            "outboundAuth": {
+              "awsIam": {}
+            }
+          },
+          "description": "Bootcamp AgentCore Gateway with order and shipment Lambda tools"
         }
       ]
     }

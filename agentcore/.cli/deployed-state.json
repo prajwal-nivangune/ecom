@@ -1,3 +1,17 @@
 {
-  "targets": {}
+  "targets": {
+    "default": {
+      "resources": {
+        "runtimes": {
+          "order_support_agent": {
+            "runtimeId": "Ecommerce_order_support_agent-BbDAbb50WB",
+            "runtimeArn": "arn:aws:bedrock-agentcore:us-west-2:003417131700:runtime/Ecommerce_order_support_agent-BbDAbb50WB",
+            "roleArn": "arn:aws:iam::003417131700:role/AgentCore-Ecommerce-defau-ApplicationAgentOrderSupp-5U18NmFrZVT0"
+          }
+        },
+        "stackName": "AgentCore-Ecommerce-default",
+        "deployHash": "d6a71c3072d55d49"
+      }
+    }
+  }
 }
