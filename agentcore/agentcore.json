@@ -32,6 +32,22 @@
         {
           "name": "GATEWAY_BOOTCAMP_GATEWAY_URL",
           "value": "https://bootcamp-gateway-jwodqi3x4j.gateway.bedrock-agentcore.us-west-2.amazonaws.com/mcp"
+        },
+        {
+          "name": "COGNITO_REGION",
+          "value": "us-west-2"
+        },
+        {
+          "name": "COGNITO_USER_POOL_ID",
+          "value": "us-west-2_rP0WP4oPU"
+        },
+        {
+          "name": "COGNITO_APP_CLIENT_ID",
+          "value": "2r0nohpcrjnhsi2pvc1ck1f7on"
+        },
+        {
+          "name": "REQUIRE_VERIFIED_IDENTITY",
+          "value": "true"
         }
       ],
       "connections": [

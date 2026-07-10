@@ -113,6 +113,22 @@ export class AgentCoreStack extends Stack {
     }
     this.application = new AgentCoreApplication(this, 'Application', appProps as any);
 
+    // The L3 runtime role grants InvokeModel but not ApplyGuardrail. When
+    // GUARDRAIL_ID is set on an agent, ConverseStream fails with
+    // InternalServerException unless the execution role can apply that guardrail.
+    for (const env of this.application.environments.values()) {
+      const guardrailId = env.agent.envVars?.find((v) => v.name === 'GUARDRAIL_ID')?.value;
+      if (!guardrailId) continue;
+      env.runtime.role.addToPrincipalPolicy(
+        new iam.PolicyStatement({
+          actions: ['bedrock:ApplyGuardrail'],
+          resources: [
+            `arn:aws:bedrock:${this.region}:${this.account}:guardrail/${guardrailId}`,
+          ],
+        })
+      );
+    }
+
     // Create AgentCoreMcp if there are gateways configured
     if (mcpSpec?.agentCoreGateways && mcpSpec.agentCoreGateways.length > 0) {
       new AgentCoreMcp(this, 'Mcp', {

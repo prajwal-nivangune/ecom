@@ -67,6 +67,14 @@ def get_streamable_http_mcp_client() -> Optional[MCPClient]:
         return None
 
 
+def load_gateway_mcp_tools(client: MCPClient) -> list:
+    """Return gateway MCP tool handles; caller must keep ``client`` session active."""
+    tools = client.list_tools_sync()
+    names = [tool.tool_name for tool in tools]
+    logger.info("Loaded gateway MCP tools: %s", names)
+    return tools
+
+
 def discover_store_gateway_tool_names() -> list[str]:
     """Connect once to list gateway tool names exposed to the agent (includes target prefix)."""
     client = get_streamable_http_mcp_client()

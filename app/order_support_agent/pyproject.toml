@@ -17,6 +17,7 @@ dependencies = [
     "mcp >= 1.19.0",
     "mcp-proxy-for-aws",
     "nest-asyncio",
+    "pyjwt[crypto] >= 2.8.0",
     "playwright",
     "strands-agents >= 1.15.0",
     "strands-agents-tools",

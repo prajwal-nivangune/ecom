@@ -1,27 +1,54 @@
+import logging
 import os
+from contextlib import asynccontextmanager
 from typing import Any
 from strands import Agent
-import asyncio
 from strands.agent.conversation_manager.null_conversation_manager import NullConversationManager
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from model.load import load_model
-from mcp_client.client import get_streamable_http_mcp_client
+from mcp_client.client import get_streamable_http_mcp_client, load_gateway_mcp_tools
 from memory.session import get_memory_session_manager
 from browser.client import get_browser_tools
 from code_interpreter.client import get_code_interpreter_tools
 from store.tools import STORE_TOOLS
+from identity.context import (
+    AuthenticatedIdentity,
+    audit,
+    begin_invocation_context,
+    build_identity_from_token,
+    extract_token_from_payload,
+    REQUIRE_VERIFIED_IDENTITY,
+)
+from identity.hooks import IdentityAuditHook
 
-app = BedrockAgentCoreApp()
+_gateway_mcp = get_streamable_http_mcp_client()
+_mcp_gateway_tools: list = []
+
+
+@asynccontextmanager
+async def _lifespan(_app):
+    """Keep the gateway MCP session open for the process lifetime."""
+    global _mcp_gateway_tools
+    if _gateway_mcp is None:
+        yield
+        return
+
+    with _gateway_mcp:
+        try:
+            _mcp_gateway_tools = load_gateway_mcp_tools(_gateway_mcp)
+        except Exception as exc:
+            logging.getLogger(__name__).warning("Failed to load gateway MCP tools: %s", exc)
+            _mcp_gateway_tools = []
+        yield
+
+
+app = BedrockAgentCoreApp(lifespan=_lifespan)
 log = app.logger
 
 POLICY_PAGE_URL = os.getenv(
     "POLICY_PAGE_URL",
     "http://localhost:8765/return-policy.html",
 )
-
-# AgentCore Gateway MCP client (Lambda order/shipment tools via SigV4)
-_gateway_mcp = get_streamable_http_mcp_client()
-mcp_clients = [_gateway_mcp] if _gateway_mcp else []
 
 DEFAULT_SYSTEM_PROMPT = f"""
 You are an Order Support Agent for an e-commerce platform. Help customers with order inquiries,
@@ -34,7 +61,8 @@ is missing, ask once clearly before looking up data. Do not assume details from 
 
 ## Tools
 Use registered tools to look up customer, order, and shipment facts. Prefer tools over guessing and
-summarize results in plain language. Pass customer_id when fetching order or shipment data to verify ownership.
+summarize results in plain language. For gateway order/shipment tools, customer_id is injected from
+the verified session identity — do not invent or override another customer's id.
 
 Official return policy page: {POLICY_PAGE_URL}
 When policy terms or date-based calculations are needed, use the browser or code interpreter as appropriate.
@@ -51,17 +79,41 @@ Acknowledge the issue, explain findings simply, state policy limits honestly, an
 """
 
 
-# Define a collection of tools used by the model
-tools = list(STORE_TOOLS)
+def build_system_prompt(identity: "AuthenticatedIdentity | None") -> str:
+    """Append authenticated-customer context so the agent is scoped to one user."""
+    if identity and identity.verified and identity.customer_id:
+        name = identity.name or "the customer"
+        identity_block = f"""
+## Authenticated Customer (verified identity)
+You are currently assisting a signed-in customer whose identity was verified via Cognito:
+- Customer ID: {identity.customer_id}
+- Name: {name}
+- Email: {identity.email or "unknown"}
+
+This is the ONLY customer you are authorized to act on behalf of in this session.
+- Treat {identity.customer_id} as the current customer for every lookup — you do NOT need to ask
+  for their customer ID, and you must never look up or reveal any other customer's data.
+- If the user asks about an order or customer that does not belong to {identity.customer_id},
+  refuse and explain you can only access their own account.
+"""
+        return DEFAULT_SYSTEM_PROMPT + identity_block
+
+    # No verified identity — stay generic and require identifiers before lookups.
+    return DEFAULT_SYSTEM_PROMPT + (
+        "\n## Identity\nNo verified customer is signed in. Ask for and confirm a customer ID "
+        "before looking up any account data, and never reveal another customer's data.\n"
+    )
+
 
 _INLINE_FUNCTION_NAMES = set()
 
-# Add MCP client to tools if available
-for mcp_client in mcp_clients:
-    if mcp_client:
-        tools.append(mcp_client)
 
-tools.extend(get_browser_tools())
+def _base_tools() -> list:
+    """Store, browser, and gateway MCP tools (MCP session started in app lifespan)."""
+    agent_tools = list(STORE_TOOLS)
+    agent_tools.extend(get_browser_tools())
+    agent_tools.extend(_mcp_gateway_tools)
+    return agent_tools
 
 
 def _make_conversation_manager():
@@ -69,20 +121,18 @@ def _make_conversation_manager():
 
 def agent_factory():
     cache = {}
-    def get_or_create_agent(session_id, user_id):
-        _actor_id = user_id
-        key = f"{session_id}/{_actor_id}"
+    def get_or_create_agent(session_id, actor_id, system_prompt):
+        key = f"{session_id}/{actor_id}"
         if key not in cache:
-            agent_tools = list(tools)
+            agent_tools = _base_tools()
             agent_tools.extend(get_code_interpreter_tools(session_id))
             agent = Agent(
                 model=load_model(),
-                session_manager=get_memory_session_manager(session_id, _actor_id),
+                session_manager=get_memory_session_manager(session_id, actor_id),
                 conversation_manager=_make_conversation_manager(),
-                system_prompt=DEFAULT_SYSTEM_PROMPT,
+                system_prompt=system_prompt,
                 tools=agent_tools,
-                hooks=[
-                ],
+                hooks=[IdentityAuditHook()],
                 callback_handler=None,
             )
             log.info("Agent tools registered: %s", sorted(agent.tool_registry.registry.keys()))
@@ -127,28 +177,78 @@ def _is_inline_function_call(event: dict) -> bool:
     return tool_use is not None and tool_use.get("name") in _INLINE_FUNCTION_NAMES
 
 
+def _normalize_stream_event(event: dict) -> dict | None:
+    """Map a raw Strands stream event to a JSON-serializable Bedrock delta."""
+    if "result" in event:
+        return None
+
+    text = event.get("data")
+    if not text and isinstance(event.get("delta"), dict):
+        text = event["delta"].get("text")
+
+    if not text:
+        return None
+
+    return {"event": {"contentBlockDelta": {"delta": {"text": text}}}}
+
 
 @app.entrypoint
 async def invoke(payload, context):
     log.info("Invoking Agent.....")
 
-
     session_id = getattr(context, 'session_id', 'default-session')
-    user_id = getattr(context, 'user_id', 'default-user')
-    agent = get_or_create_agent(session_id, user_id)
+    runtime_user_id = getattr(context, 'user_id', None)
+
+    # Verify the caller's Cognito token (carried in the payload) and propagate
+    # the resolved end-user identity + actor chain into this invocation's context.
+    token = extract_token_from_payload(payload) if isinstance(payload, dict) else None
+    identity = build_identity_from_token(token)
+    has_portal_session = bool(
+        isinstance(payload, dict) and (payload.get("id_token") or payload.get("access_token"))
+    )
+    actor_ctx = begin_invocation_context(
+        identity=identity,
+        session_id=session_id,
+        has_portal_session=has_portal_session,
+    )
+
+    if REQUIRE_VERIFIED_IDENTITY and not identity.verified:
+        audit(
+            "invocation_rejected",
+            session_id=session_id,
+            decision="deny",
+            reason="unverified_identity",
+            initiator=actor_ctx.initiator,
+        )
+        yield {"event": {"contentBlockDelta": {"delta": {"text": (
+            "Your session could not be verified. Please sign in again."
+        )}}}}
+        return
+
+    # Prefer the cryptographically verified customer id for memory + auditing;
+    # fall back to the runtime-supplied user id only when no token was verified.
+    actor_id = identity.actor_id or runtime_user_id or "anonymous"
+
+    audit(
+        "agent_invoked",
+        session_id=session_id,
+        decision="allow",
+        actor_id=actor_id,
+        runtime_user_id=runtime_user_id,
+        customer_resolved=bool(identity.customer_id),
+        initiator=actor_ctx.initiator,
+        requested_by=actor_ctx.requested_by,
+    )
+
+    agent = get_or_create_agent(session_id, actor_id, build_system_prompt(identity))
 
     prompt = _extract_prompt(payload)
 
-
-    async for event in agent.stream_async(
-        prompt,
-    ):
-        if not isinstance(event, dict) or "event" not in event:
-            continue
-        cbs = event["event"].get("contentBlockStart")
-        if cbs is not None and not cbs.get("start"):
-            continue
-        yield event
+    async for event in agent.stream_async(prompt):
+        if isinstance(event, dict):
+            normalized = _normalize_stream_event(event)
+            if normalized:
+                yield normalized
 
 
 if __name__ == "__main__":

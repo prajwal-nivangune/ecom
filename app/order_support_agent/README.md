@@ -18,6 +18,16 @@ file defines a Starlette ASGI app with the chosen Agent framework SDK running wi
 | Variable | Required | Description |
 | --- | --- | --- |
 | `LOCAL_DEV` | No | Set to `1` to use `.env.local` instead of AgentCore Identity |
+| `COGNITO_USER_POOL_ID` | Yes (prod) | Cognito pool for JWT verification |
+| `COGNITO_APP_CLIENT_ID` | Yes (prod) | App client audience / client_id check |
+| `REQUIRE_VERIFIED_IDENTITY` | No | When `true`, reject invokes without a valid Cognito JWT |
+| `AGENT_ID` | No | Actor-chain agent label (default `order_support_agent`) |
+
+## Identity & audit
+
+See `identity/` for Cognito JWT verification, actor-chain context, and structured
+`AUDIT` JSON logging. Universal tool audit is wired via `IdentityAuditHook` in
+`main.py`. Monitoring / CloudWatch alarms: `monitoring/README.md`.
 
 # Developing locally
 
